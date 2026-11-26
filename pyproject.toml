@@ -1,0 +1,31 @@
+[project]
+name = "sqlite-query-tuning"
+version = "0.1.1"
+description = "SQLite query tuning — improve the performance of SQLite database queries."
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+# Tracks verifiers' own floor: the 0.2.2 dev line declares >=3.11,<3.14, so the
+# inherited >=3.10 left the lock unsolvable for the 3.10 split.
+requires-python = ">=3.11,<3.14"
+
+
+# verifiers is pinned to an exact dev build, not `>=`: this env is written against the
+# multi-agent v1 surface (vf.Env / vf.Agents / vf.AgentConfig). When this pin was chosen,
+# that surface only lived on the 0.2.2 dev line; newer stable releases ship it too, but it
+# is still changing — an unpinned range would silently pick up a build that renames it
+# again. Bump this deliberately, then re-run checks.py, tests/test_grading_isolation.py
+# and the eval.
+dependencies = ["verifiers==0.2.2.dev41"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+# Underscores, not hyphens: this is the source DIRECTORY (a Python module name), not the
+# distribution name on line 2 — the two differ on purpose. Hatchling does not error when
+# this points at a missing directory, it just builds a wheel containing only dist-info, so
+# a typo here fails silently at `uv build` and only surfaces on push/serve as an
+# ImportError far from its cause. Verify with `unzip -l dist/*.whl` after renaming.
+packages = ["sqlite_query_tuning"]
+

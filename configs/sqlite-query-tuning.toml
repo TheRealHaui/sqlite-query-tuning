@@ -1,0 +1,95 @@
+# Run with:  uv run eval @ configs/sqlite-query-tuning.toml
+#
+# There is no auto-discovered config file in verifiers — the eval CLI only reads a
+# toml you point at with `@`. Everything here is equally settable as a dotted flag.
+# The file exists so the Docker choice is committed rather than retyped, and so a
+# run is reproducible from source control.
+
+# Command to list models
+# prime inference models
+
+model = "anthropic/claude-opus-5"
+num_tasks = 1
+num_rollouts = 4
+push = false
+rich = true
+
+[env.taskset]
+id = "sqlite-query-tuning"
+
+# The seat name is `tuneragent` — it comes from the field name on SQLitePerfTuneEnvConfig
+# (task.py), NOT from the package or taskset id. Renaming the field renames this
+# table and the `--env.<seat>.*` flags with it.
+#
+# Declared BEFORE [env.tuneragent.runtime]: TOML allows a super-table after its child, but
+# parent-first is the readable order and leaves no room for doubt.
+[env.tuneragent]
+# Model turns per rollout — NOT rollouts, and not tool calls. A tuning task is genuinely
+# multi-turn (inspect the schema, read the indexes, EXPLAIN QUERY PLAN, try a rewrite,
+# verify the rows still match, write the two files), so a generous number of turns per
+# rollout is fine for each of the tasks here.
+#
+# Nonetheless, to keep agents from looping endlessly, a maximum number of turns per
+# rollout has to be set.
+max_turns = 40
+
+
+[env.tuneragent.runtime]
+
+# Without this the runtime defaults to SubprocessConfig which executes model-written code
+# directly on the host as the invoking user. Docker is the smallest change that stops that:
+# the box is a throwaway container, so a bad program can't touch the developer's filesystem.
+# It is also where the pinned sqlite3 comes from.
+#
+# Grading starts a SECOND container from these same settings (image, cpu, memory) after
+# the agent stopped, and measures there - see grading/auxiliary.py.
+#
+# NEEDS_CONTAINER = True
+# This line is what enforces Docker.
+type = "docker"
+
+
+# Public on the GitHub Container Registry, built from this repo's Dockerfile - see
+# README.md. Because it is a pullable ref rather than a bare local tag, `docker run` fetches
+# it automatically on first use and caches it, so a fresh clone needs no build step.
+# Verifiers itself never builds or pulls an image; DockerRuntime only issues `docker run`
+# (and `docker exec` into the running box).
+#
+# Why not plain `python:3.11-slim`: it has no sqlite3 BINARY (only the Python module), so
+# every measurement in `correct` would fail its exec and the eval would score nothing on
+# every rollout. And the tag floats — it has already drifted from Debian 12 to Debian 13 — so
+# the query planner could change under a run with no code change. The Dockerfile pins the
+# base by digest and fails the build if the CLI and module versions ever diverge or leave
+# SQLite 3.46.1.
+#
+# Why `:1` and not `:latest`: switching images is then a deliberate edit here rather than
+# something a rebuild does behind your back. A changed image gets a NEW tag, because
+# `docker run` never re-pulls a tag it has cached. Bumping it means re-baselining: page
+# counts are only valid for one SQLite version.
+image = "ghcr.io/therealhaui/sqlite-perf-eval:1"
+
+# Pinning cpu and memory makes behavior comparable: different cpu and memory settings
+# cannot interfere with measuring between rollouts.
+cpu = 1
+# 1 GB of memory is plenty. Experiments show we could probably go down to 256 MB.
+# However, staying at 1 GB is the safe choice for now, as the agent could install
+# software in the box.
+memory = 1
+
+#type = "subprocess" #Either subprocess and type, image and cpu commented out or vice vers
+
+
+# Locking down the network egress of the Docker container is `allow = []`.
+# Note that with Verifiers the agent's model can still be called and works as desired.
+# Giving the Docker container access to arbitrary network resources is `allow = ["*"]`.
+# Anything in between is `allow = ["api.example.com"]`.
+
+# Further note: allow = [] does not apply during setup.
+#
+#  runtime.start()          <- installs an UNRESTRICTED proxy: NetworkPolicy(["*"], ...)
+#  prepare_setup()
+#  task.setup()             <- Fixture with pre-loaded dependencies of the Dockerfile applies here
+#  harness.setup()          <- _ENSURE_UV + `uv sync --script` run HERE
+#  serve interception / tools
+#  prepare_execution()      <- the restriction finally applies
+allow = []

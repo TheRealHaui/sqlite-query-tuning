@@ -1,0 +1,10 @@
+/outputs/*
+
+# Receipt written by `prime env push` — rewritten on every push, and only `owner`/`name`
+# are ever read back (both already in pyproject.toml). A committed copy goes stale as soon
+# as anyone pushes from another machine; the hub is the authority either way.
+.prime/
+
+__pycache__/
+.idea/
+.venv/
