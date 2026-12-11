@@ -1,6 +1,6 @@
 [project]
 name = "sqlite-query-tuning"
-version = "0.1.1"
+version = "0.1.2"
 description = "SQLite query tuning — improve the performance of SQLite database queries."
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]

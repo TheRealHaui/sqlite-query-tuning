@@ -37,7 +37,7 @@ its own copy is ignored — it was a scratch database to experiment on, and expe
 it is the job. It also closes the cheapest trick available: `DELETE FROM my_table` makes any
 query fast.
 
-The prompt rules out combined indexes, partial indexes or materialized views, and the grader
+The prompt rules out composite indexes, partial indexes or materialized views, and the grader
 enforces those rules. Each rule left unchecked beats the reference solution outright.
 Therefore, stating a rule without checking it would be the same as having no rule.
 

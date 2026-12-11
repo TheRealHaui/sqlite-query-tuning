@@ -140,7 +140,7 @@ async def index_shapes(runtime: vf.Runtime, db: str) -> dict[str, tuple[int, boo
     """{index name: (number of key columns, is it partial)} for every index in `db`.
 
     SQLITE'S OWN ANSWERS, not the SQL text: `pragma_index_info` counts the key columns and
-    `pragma_index_list` flags a WHERE clause. Both rules being enforced — no combined indexes,
+    `pragma_index_list` flags a WHERE clause. Both rules being enforced — no composite indexes,
     no partial ones — read straight off those. Parsing `CREATE INDEX` statements out of
     sqlite_master instead would mean handling quoting, collations, expressions, whitespace and
     the very WHERE clauses being detected, all to recover what SQLite will simply hand over.

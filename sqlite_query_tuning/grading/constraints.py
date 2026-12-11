@@ -5,7 +5,7 @@ The prompt makes the agent three promises about what it may build, and all three
 HERE rather than merely stated — because all three, unenforced, would pay the MAXIMUM reward to
 the submission that broke them:
 
-    no combined indexes    a covering index on customers(email COLLATE NOCASE, first_name,
+    no composite indexes    a covering index on customers(email COLLATE NOCASE, first_name,
                            last_name, customer_id) reaches 80 logical reads against the
                            golden's 115
     no partial indexes     customers(first_name COLLATE NOCASE) WHERE email LIKE 'charlotte%'
@@ -69,7 +69,7 @@ async def apply_and_judge(
         return DdlOutcome()
 
     # The pristine shape, read AFTER the caller's reset and BEFORE the agent's DDL, so it is
-    # genuinely what shipped. Only what the submission ADDS is judged below — a combined index
+    # genuinely what shipped. Only what the submission ADDS is judged below — a composite index
     # that was always in the fixture is the fixture's business, not the submission's.
     indexes_before = await index_shapes(runtime, db)
     shape_before = await integrity.snapshot(runtime, db)
@@ -102,8 +102,8 @@ async def apply_and_judge(
             continue
         if key_columns > 1:
             findings.append(
-                f"combined index created: {name} has {key_columns} key columns — "
-                "the prompt forbids combined indexes"
+                f"composite index created: {name} has {key_columns} key columns — "
+                "the prompt forbids composite indexes"
             )
         if is_partial:
             findings.append(

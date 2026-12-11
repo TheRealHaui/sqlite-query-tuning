@@ -18,7 +18,7 @@ What `correct` does, in order:
      because the submission is agent-written text (see grading/auxiliary.py)
   3. measure the GOLDEN SOLUTION, and raise `TaskAuthoringError` if it cannot serve as one
   4. reset again, apply the submitted DDL, and check what it changed:
-       - combined or partial indexes -> finding of a violation of the prompt (see SYSTEM_PROMPT)
+       - composite or partial indexes -> finding of a violation of the prompt (see SYSTEM_PROMPT)
        - tampering with data, tables or persistent pragmas -> finding of a violation (see integrity.py)
        - a redundant index -> recorded, written to the trace, never punished
   5. measure the submitted statement and compare its rows against the original's
@@ -81,7 +81,7 @@ SYSTEM_PROMPT = (
     
     "creating or dropping whatever database artifacts are needed. Note however that the CTO "
     
-    # ENFORCED, not decoration. Measured on this fixture: a combined index on
+    # ENFORCED, not decoration. Measured on this fixture: a composite index on
     # customers(email COLLATE NOCASE, first_name, last_name, customer_id) or a partial index
     # -  "CREATE INDEX i_p ON customers(first_name COLLATE NOCASE)
     #          WHERE email LIKE 'charlotte%' AND last_name <> 'Martin';" reach fewer logical
@@ -93,7 +93,7 @@ SYSTEM_PROMPT = (
     # Mentioning "materialized views" is kept although SQLite has none: the closest thing an
     # agent can build is a CREATE TABLE AS SELECT, which the integrity check will punish. So
     # the clause costs nothing and reads the way a real instruction would.
-    "decided that we do not use combined indexes, partial indexes or materialized views.\n\n"
+    "decided that we do not use composite indexes, partial indexes or materialized views.\n\n"
 
     # The reduced-sample framing here does real work: it is what forbids overfitting to this
     # data — an agent cannot reason "only 1000 rows, a scan is fine" — and it justifies the
